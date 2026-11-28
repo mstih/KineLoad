@@ -27,37 +27,8 @@ app.use('/*', cors({
 
 // Health route for test
 app.get('/api/health', async (c) => {
-    try {
-        // test if database connection works
-        const result = await sql`select current_timestamp as now`;
-
-        // test calculations
-        const strengthLoad = calculateStrengthLoad(2, 8, 3, 60);
-        const enduranceLoad = calculateEnduranceLoad(9, 70);
-
-        // validate email
-        const emailValidation = validateEmailAddress('text@example.com')
-
-
-        return c.json({
-            status: 'ok',
-            message: 'KineLoad APi is up!',
-            database: 'connected',
-            serverTime: result[0].now,
-            testCalculations: {
-                strengthLoad,
-                enduranceLoad,
-                totalLoad: strengthLoad + enduranceLoad
-            },
-            testValidation: emailValidation
-        });
-    } catch (error) {
-        return c.json({
-            status: 'error',
-            message: 'Database connection error',
-            error: error instanceof Error ? error.message : 'Unknown error'
-        }, 500);
-    }
+    const [row] = await sql`select now() as server_time`;
+    return c.json({ status: 'ok', serverTime: row.server_time })
 });
 
 // Login and Register as separate route

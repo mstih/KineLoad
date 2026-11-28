@@ -1,10 +1,12 @@
 import { Hono } from "hono";
-import { setCookie } from "hono/cookie";
+import { setCookie, getCookie, deleteCookie } from "hono/cookie";
 import { randomBytes } from "crypto";
 
 import { validateEmailAddress, validatePassword } from '@kineload/shared';
 import sql from '../db.js';
 import { hashPassword, verifyPassword } from "../lib/password";
+
+import { requireAuth } from '../middleware/auth';
 
 const SESSION_COOKIE = process.env.SESSION_COOKIE_NAME ?? 'kineload_session';
 const SESSION_DAYS = 7;
@@ -113,6 +115,22 @@ auth.post('/login', async (c) => {
 
     return c.json({ user: { id: user.id, name: user.name, email: user.email } });
 
+})
+
+auth.get('/me', requireAuth, (c) => {
+    const user = c.get('user');
+    return c.json({ user })
+})
+
+// logout - delete cookie and token from sessions table
+auth.post('/logout', async (c) => {
+    const token = getCookie(c, SESSION_COOKIE);
+    if (token) {
+        await sql`delete from sessions where token = ${token}`;
+    }
+    deleteCookie(c, SESSION_COOKIE, { path: '/' });
+
+    return c.json({ ok: true })
 })
 
 export default auth;
