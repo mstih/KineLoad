@@ -4,14 +4,9 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import sql from './db'
 
-import { setCookie } from 'hono/cookie';
-import { randomBytes } from 'node:crypto';
-import { verifyPassword } from './lib/password';
-
-import { calculateStrengthLoad, calculateEnduranceLoad, validateEmailAddress, validatePassword } from '@kineLoad/shared';
-import { hashPassword } from './lib/password';
-
+// Route imports
 import auth from './routes/auth';
+import plans from './routes/plans';
 
 // Constants
 const port = Number(process.env.PORT || 8787)
@@ -33,6 +28,9 @@ app.get('/api/health', async (c) => {
 
 // Login and Register as separate route
 app.route('/api/auth', auth);
+
+// Plan creation and retrieveal route
+app.route('/api/plans', plans);
 
 console.log(`Server running on port ${port} ...`)
 serve({ fetch: app.fetch, port })

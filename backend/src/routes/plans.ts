@@ -3,14 +3,102 @@ import sql from '../db';
 import { requireAuth, type AuthUser } from "../middleware/auth";
 
 const plans = new Hono<{ Variables: { user: AuthUser } }>
+const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
 // for everything require authentication
 plans.use('*', requireAuth);
 
+// create a plan
 plans.post('/', async (c) => {
     const user = c.get('user');
     const body = await c.req.json().catch(() => null);
     if (!body) {
         return c.json({ error: 'Invalid request' }, 400)
     }
-})
+
+    // clean the inputs
+    const name = String(body.name ?? '').trim();
+    const startDate = String(body.startDate ?? '').trim();
+    const weeks = Number(body.weeks);
+
+    const details: Record<string, string> = {};
+
+    // check valid name input
+    if (name === '') {
+        details.name = 'Plane name required!';
+    }
+
+    // check valid start date input
+    if (!dateRegex.test(startDate) || Number.isNaN(Date.parse(startDate))) {
+        details.startDate = 'Start date not valid!'
+    }
+
+    // check valid number of weeks
+    if (!Number.isInteger(weeks) || weeks < 1 || weeks > 52) {
+        details.weeks = 'Weeks must be between 1 and 52!';
+    }
+
+    if (Object.keys(details).length > 0) {
+        return c.json({ error: 'Invalid input.', details }, 400);
+    }
+
+    const plan = await sql.begin(async (tx) => {
+        const [created] = await tx`
+            insert into plans (user_id, name, start_date, weeks)
+            values (${user.id}, ${name}, ${startDate}, ${weeks})
+            returning id, name, start_date, weeks
+        `;
+
+        await tx`
+            insert into weeks (plan_id, week_number)
+            select ${created.id}, generate_series(1, ${weeks})
+        `;
+        return created;
+    });
+
+    return c.json({ plan }, 201);
+});
+
+// get the plans
+plans.get('/', async (c) => {
+    const user = c.get('user');
+    const rows = await sql`
+        select id, name, start_date, weeks, created_at
+        from plans
+        where user_id = ${user.id}
+        order by created_at desc
+    `;
+
+    return c.json({ plans: rows })
+});
+
+export default plans;
+
+// get specific plan by id
+plans.get('/:id', async (c) => {
+    const user = c.get('user');
+    const id = Number(c.req.param('id'));
+    if (!Number.isInteger(id) || id < 1) {
+        return c.json({ error: 'Invalid plan ID' }, 400);
+    }
+
+    const [plan] = await sql`
+        select id, name, start_date, weeks, created_at
+        from plans
+        where id = ${id}
+            and user_id = ${user.id}
+    `;
+
+    if (!plan) {
+        return c.json({ error: 'Plan not found!' }, 404);
+    }
+
+    const weeks = await sql`
+        select id, week_number
+        from weeks
+        where plan_id = ${plan.id}
+        order by week_number
+    `;
+
+    return c.json({ plan, weeks })
+});
