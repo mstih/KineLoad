@@ -5,7 +5,8 @@
 	import { login } from '#lib/api/auth.api.ts';
 	import { goto } from '$app/navigation';
 	import { APIError } from '#lib/api/client.ts';
-	import Label from '#lib/components/ui/label/label.svelte';
+	import { Label } from '#lib/components/ui/label';
+	import { LoaderCircle } from '@lucide/svelte';
 
 	// State variables
 	let email = $state('');
@@ -22,7 +23,7 @@
 
 		try {
 			await login({ email, password });
-			await goto('/');
+			await goto('/dashboard');
 		} catch (err) {
 			if (err instanceof APIError) {
 				error = err.message;
@@ -38,14 +39,16 @@
 
 <main class="grid min-h-svh place-items-center bg-muted p-6">
 	<div class="w-full max-w-sm space-y-6">
-		<div class="space-y-1 text-center">
-			<h1 class="text-2xl font-semibold tracking-tight">KineLoad</h1>
-			<p class="text-sm text-muted-foreground">Training load planning</p>
+		<div class="flex flex-col items-center gap-3">
+			<div class="space-y-1 text-center">
+				<h1 class="text-2xl font-semibold tracking-tight">KineLoad</h1>
+				<p class="text-sm text-muted-foreground">Training load planning</p>
+			</div>
 		</div>
 
 		<Card.Root class="gap-6 p-6">
 			<Card.Header class="p-0">
-				<Card.Title class="text-lg">Sign In</Card.Title>
+				<Card.Title class="text-lg font-semibold">Sign In</Card.Title>
 				<Card.Description>Enter your email and password</Card.Description>
 			</Card.Header>
 			<Card.Content class="p-0">
@@ -65,7 +68,7 @@
 						{/if}
 					</div>
 
-					<div class="grid gap-2">
+					<div class="space-y-2">
 						<Label for="password">Password</Label>
 						<Input
 							id="password"
@@ -84,10 +87,20 @@
 					{/if}
 
 					<Button type="submit" class="w-full" disabled={busy}>
-						{busy ? 'Signing in...' : 'Sign In'}
+						{#if busy}
+							<LoaderCircle class="animate spin size-4" />
+							Signing in...
+						{:else}
+							Sign In
+						{/if}
 					</Button>
 				</form>
 			</Card.Content>
 		</Card.Root>
+
+		<p class="text-center text-sm text-muted-foreground">
+			No account?
+			<a href="/register" class="text-foreground underline underline-offset-4">Register now</a>
+		</p>
 	</div>
 </main>
