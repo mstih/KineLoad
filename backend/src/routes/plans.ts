@@ -2,8 +2,9 @@ import { Hono } from "hono";
 import sql from '../db';
 import { requireAuth, type AuthUser } from "../middleware/auth";
 
-const plans = new Hono<{ Variables: { user: AuthUser } }>
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+const plans = new Hono<{ Variables: { user: AuthUser } }>();
 
 // for everything require authentication
 plans.use('*', requireAuth);
@@ -25,12 +26,20 @@ plans.post('/', async (c) => {
 
     // check valid name input
     if (name === '') {
-        details.name = 'Plane name required!';
+        details.name = 'Plan name required!';
     }
 
     // check valid start date input
     if (!dateRegex.test(startDate) || Number.isNaN(Date.parse(startDate))) {
         details.startDate = 'Start date not valid!'
+    } else {
+        // check past dates
+        const start = new Date(`${startDate}T00:00:00`);
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (start < todayStart) {
+            details.startDate = 'Start date can not be in the past!';
+        }
     }
 
     // check valid number of weeks
@@ -46,7 +55,7 @@ plans.post('/', async (c) => {
         const [created] = await tx`
             insert into plans (user_id, name, start_date, weeks)
             values (${user.id}, ${name}, ${startDate}, ${weeks})
-            returning id, name, start_date, weeks
+            returning id, name, start_date::text, weeks
         `;
 
         await tx`
@@ -63,7 +72,7 @@ plans.post('/', async (c) => {
 plans.get('/', async (c) => {
     const user = c.get('user');
     const rows = await sql`
-        select id, name, start_date, weeks, created_at
+        select id, name, start_date::text, weeks, created_at
         from plans
         where user_id = ${user.id}
         order by created_at desc
@@ -72,7 +81,6 @@ plans.get('/', async (c) => {
     return c.json({ plans: rows })
 });
 
-export default plans;
 
 // get specific plan by id
 plans.get('/:id', async (c) => {
@@ -83,7 +91,7 @@ plans.get('/:id', async (c) => {
     }
 
     const [plan] = await sql`
-        select id, name, start_date, weeks, created_at
+        select id, name, start_date::text, weeks, created_at
         from plans
         where id = ${id}
             and user_id = ${user.id}
@@ -100,5 +108,51 @@ plans.get('/:id', async (c) => {
         order by week_number
     `;
 
-    return c.json({ plan, weeks })
+    // get all entries for these weeks
+    const weekIds = weeks.map(w => w.id);
+
+    let strength: any[] = [];
+    let endurance: any[] = [];
+    let flexibility: any[] = [];
+
+    if (weekIds.length > 0) {
+        strength = await sql`select * from strength_entries where week_id in ${sql(weekIds)}`;
+        endurance = await sql`select * from endurance_entries where week_id in ${sql(weekIds)}`;
+        flexibility = await sql`select * from flexibility_entries where week_id in ${sql(weekIds)}`;
+    }
+
+    const strMap = new Map(strength.map(e => [e.week_id, e]));
+    const endMap = new Map(endurance.map(e => [e.week_id, e]));
+    const flexMap = new Map(flexibility.map(e => [e.week_id, e]));
+
+    const weeksWithEntries = weeks.map(w => ({
+        ...w,
+        strength: strMap.get(w.id) || null,
+        endurance: endMap.get(w.id) || null,
+        flexibility: flexMap.get(w.id) || null,
+    }));
+
+    return c.json({ plan, weeks: weeksWithEntries })
 });
+
+plans.delete('/:id', async (c) => {
+    const user = c.get('user');
+    const id = Number(c.req.param('id'));
+    if (!Number.isInteger(id) || id < 1) {
+        return c.json({ error: 'Invalid plan ID' }, 400);
+    }
+
+    const [deleted] = await sql`
+        delete from plans
+        where id = ${id} and user_id = ${user.id}
+        returning id
+    `;
+
+    if (!deleted) {
+        return c.json({ error: 'Plan not found!' }, 400);
+    }
+
+    return c.json({ deletedId: deleted.id });
+})
+
+export default plans;

@@ -23,7 +23,7 @@ auth.post('/register', async (c) => {
 
     // store values correctly
     const name = String(body.name ?? '').trim();
-    const email = String(body.email ?? '').trim();
+    const email = String(body.email ?? '').trim().toLowerCase();
     const password = String(body.password ?? '');
 
     // variable to store error rows

@@ -55,7 +55,10 @@
 		</header>
 
 		<section class="space-y-3">
-			<h2 class="text-lg font-semibold">Your Plans</h2>
+			<div class="flex items-center justify-between">
+				<h2 class="text-lg font-semibold">Your Plans</h2>
+				<Button size="sm" onclick={() => goto('/plans/new')}>New Plan</Button>
+			</div>
 
 			{#if !loaded}
 				<p class="text-sm text-muted-foreground">Loading plans...</p>
@@ -71,14 +74,19 @@
 			{:else}
 				<div class="grid gap-3">
 					{#each plans as plan (plan.id)}
-						<Card.Root class="gap-2 p-5">
-							<Card.Header class="p-0">
-								<Card.Title class="text-base">{plan.name}</Card.Title>
-								<Card.Description>
-									{plan.weeks} weeks - start {formatDate(plan.start_date)}
-								</Card.Description>
-							</Card.Header>
-						</Card.Root>
+						<a
+							href="/plans/{plan.id}"
+							class="block rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+						>
+							<Card.Root class="gap-2 p-5 transition-colors hover:bg-accent/50">
+								<Card.Header class="p-0">
+									<Card.Title class="text-base">{plan.name}</Card.Title>
+									<Card.Description>
+										{plan.weeks} weeks - start {formatDate(plan.start_date)}
+									</Card.Description>
+								</Card.Header>
+							</Card.Root>
+						</a>
 					{/each}
 				</div>
 			{/if}

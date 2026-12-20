@@ -77,7 +77,7 @@
 							autocomplete="current-password"
 						/>
 
-						{#if inputErrors}
+						{#if inputErrors.password}
 							<p class="text-sm text-destructive">{inputErrors.password}</p>
 						{/if}
 					</div>
@@ -88,7 +88,7 @@
 
 					<Button type="submit" class="w-full" disabled={busy}>
 						{#if busy}
-							<LoaderCircle class="animate spin size-4" />
+							<LoaderCircle class="size-4 animate-spin" />
 							Signing in...
 						{:else}
 							Sign In

@@ -47,7 +47,7 @@
 		<Card.Root class="gap-6 p-6">
 			<Card.Header class="p-0">
 				<Card.Title class="text-lg font-semibold">Create an account</Card.Title>
-				<Card.Description>Sign up to start planning your traning</Card.Description>
+				<Card.Description>Sign up to start planning your training</Card.Description>
 			</Card.Header>
 
 			<Card.Content class="p-0">
@@ -91,7 +91,7 @@
 						{#if inputErrors.password}
 							<p class="text-sm text-destructive">{inputErrors.password}</p>
 						{/if}
-						<p class="text-muted-foreground">At least 8 characters.</p>
+						<p class="text-xs text-muted-foreground">At least 8 characters.</p>
 					</div>
 
 					<Button type="submit" class="w-full" disabled={busy}>
