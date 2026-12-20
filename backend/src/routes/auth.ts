@@ -136,16 +136,26 @@ auth.get('/me', requireAuth, (c) => {
 // logout - delete cookie and token from sessions table
 auth.post('/logout', async (c) => {
     const token = getCookie(c, SESSION_COOKIE);
+    let userId: number | null = null;
 
     // first find user by token
     if (token) {
         const [session] = await sql`select user_id from sessions where token = ${token}`;
 
-        // delete user's sessions from the table
-        if (session) {
-            await sql`delete from sessions where user_id = ${session.user_id}`
-        }
+        // get user's id
+        if (session) userId = Number(session.user_id);
+
+        // delete the current session
+        await sql`delete from sessions where token = ${token}`;
     };
+
+    // delete expired sessions for the same user
+    if (userId !== null) {
+        await sql`
+            delete from sessions
+            where user_id = ${userId} and expires_at <= now()
+        `;
+    }
 
     deleteCookie(c, SESSION_COOKIE, { path: '/' });
 
