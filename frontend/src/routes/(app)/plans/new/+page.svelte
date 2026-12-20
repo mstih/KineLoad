@@ -7,6 +7,7 @@
 	import Label from '#lib/components/ui/label/label.svelte';
 	import Input from '#lib/components/ui/input/input.svelte';
 	import { ArrowLeft, LoaderCircle } from '@lucide/svelte';
+	import BackButton from '#lib/components/ui/back-button/back-button.svelte';
 
 	function getTodayISO() {
 		const now = new Date();
@@ -53,10 +54,7 @@
 			<div>
 				<h1 class="text-2xl font-semibold tracking-tight">Create New Plan</h1>
 			</div>
-			<Button variant="outline" size="sm" class="shrink-0" onclick={() => goto('/dashboard')}>
-				<ArrowLeft class="size-4" />
-				Back to Dashboard
-			</Button>
+			<BackButton />
 		</header>
 
 		<Card.Root class="gap-6 p-6">

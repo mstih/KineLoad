@@ -94,6 +94,10 @@
 						<p class="text-xs text-muted-foreground">At least 8 characters.</p>
 					</div>
 
+					{#if error}
+						<p class="text-sm text-destructive">{error}</p>
+					{/if}
+
 					<Button type="submit" class="w-full" disabled={busy}>
 						{#if busy}
 							<LoaderCircle class="size-4 animate-spin" />

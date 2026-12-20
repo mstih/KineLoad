@@ -20,6 +20,7 @@
 	} from '@kineload/shared';
 	import LoadChart from '#lib/components/ui/charts/load-chart.svelte';
 	import { ArrowLeft } from '@lucide/svelte';
+	import BackButton from '#lib/components/ui/back-button/back-button.svelte';
 
 	const planId = Number(page.params.id);
 
@@ -99,10 +100,7 @@
 					<h1 class="text-lg font-semibold tracking-tight">{plan.name}</h1>
 				{/if}
 			</div>
-			<Button variant="outline" size="sm" class="shrink-0" onclick={() => goto('/dashboard')}>
-				<ArrowLeft class="size-4" />
-				Back to Dashboard
-			</Button>
+			<BackButton />
 			<Button variant="destructive" size="sm" onclick={handleDelete} disabled={deleting}>
 				{deleting ? 'Deleting...' : 'Delete Plan'}
 			</Button>

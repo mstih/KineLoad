@@ -76,3 +76,10 @@ export interface FlexibilityEntry {
     sets: number;
     hold_seconds: number;
 }
+
+// Week with all entries type
+export interface WeekWithEntries extends Week {
+    strength: StrengthEntry | null;
+    endurance: EnduranceEntry | null;
+    flexibility: FlexibilityEntry | null;
+}
