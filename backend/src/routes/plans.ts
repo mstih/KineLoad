@@ -68,7 +68,8 @@ plans.post('/', async (c) => {
     return c.json({ plan }, 201);
 });
 
-// get the plans
+
+// get all plans by user
 plans.get('/', async (c) => {
     const user = c.get('user');
     const rows = await sql`
@@ -135,6 +136,7 @@ plans.get('/:id', async (c) => {
     return c.json({ plan, weeks: weeksWithEntries })
 });
 
+// delete plan with matching id
 plans.delete('/:id', async (c) => {
     const user = c.get('user');
     const id = Number(c.req.param('id'));
@@ -154,5 +156,33 @@ plans.delete('/:id', async (c) => {
 
     return c.json({ deletedId: deleted.id });
 })
+
+
+// enter weekly data
+plans.put('/:planId/weeks/:weekId', async (c) => {
+    const user = c.get('user');
+    const planId = Number(c.req.param('planId'));
+    const weekId = Number(c.req.param('weekId'));
+    const body = await c.req.json().catch(() => null);
+
+    if (!body || !Number.isInteger(planId) || !Number.isInteger(weekId)) {
+        return c.json({ error: 'Invalid request' }, 400);
+    }
+
+    const [week] = await sql`
+        select w.id
+        from weeks w
+        join plans p on p.id = w.plan_id
+        where w.id = ${weekId}
+            and p.id = ${planId}
+            and p.user_id = ${user.id}
+    `;
+
+    if (!week) {
+        return c.json({ error: 'Week not found!' }, 404);
+    }
+
+    const { strength, endurance, flexibility } = body;
+});
 
 export default plans;
